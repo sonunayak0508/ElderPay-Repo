@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ElderPay Voice Prototype</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 1rem;
+            color: #1f2937;
+        }
+        .card {
+            background-color: #ffffff;
+            border-radius: 1rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            padding: 2.5rem;
+            max-width: 28rem;
+            width: 100%;
+            text-align: center;
+            transition: all 0.3s ease-in-out;
+        }
+        .btn {
+            background-color: #4f46e5;
+            color: #ffffff;
+            font-weight: 500;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            transition: background-color 0.2s;
+            cursor: pointer;
+            width: 100%;
+            border: none;
+            outline: none;
+        }
+        .btn:hover {
+            background-color: #4338ca;
+        }
+        .btn:disabled {
+            background-color: #9ca3af;
+            cursor: not-allowed;
+        }
+        .bubble {
+            box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.7);
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(79, 70, 229, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(79, 70, 229, 0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h1 class="text-2xl font-bold mb-2">ElderPay Demo</h1>
+        <p class="text-gray-600 mb-8">Click the button and say a command like "Pay my electricity bill."</p>
+
+        <button id="speakButton" class="btn">
+            <svg class="h-6 w-6 inline-block mr-2" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M7 4a3 3 0 00-3 3v4a3 3 0 006 0V7a3 3 0 00-3-3zM5.5 7a1.5 1.5 0 013 0v4a1.5 1.5 0 01-3 0V7zM15 8.75a.75.75 0 00-1.5 0v3.5a.75.75 0 001.5 0v-3.5zM12.5 11.25a.75.75 0 00-1.5 0v1.25a.75.75 0 001.5 0v-1.25zM15 11.25v1.25a.75.75 0 001.5 0v-1.25a.75.75 0 00-1.5 0zM12.5 12.5v1.25a.75.75 0 001.5 0v-1.25a.75.75 0 00-1.5 0zM12.5 13.75v1.25a.75.75 0 001.5 0v-1.25a.75.75 0 00-1.5 0z" clip-rule="evenodd"></path></svg>
+            Speak Command
+        </button>
+
+        <div id="statusMessage" class="mt-8 text-lg font-medium text-gray-800"></div>
+        <div id="outputMessage" class="mt-4 p-4 bg-gray-100 rounded-lg text-sm text-gray-700"></div>
+    </div>
+
+    <script>
+        const speakButton = document.getElementById('speakButton');
+        const statusMessage = document.getElementById('statusMessage');
+        const outputMessage = document.getElementById('outputMessage');
+
+        // Check for Web Speech API compatibility
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const SpeechSynthesis = window.SpeechSynthesis || window.speechSynthesis;
+
+        if (!SpeechRecognition || !SpeechSynthesis) {
+            statusMessage.textContent = 'Your browser does not support the Web Speech API. Please use a modern browser like Chrome or Firefox.';
+            speakButton.disabled = true;
+        } else {
+            const recognition = new SpeechRecognition();
+            const synth = window.speechSynthesis;
+
+            // Simple NLP/TTS model
+            const processCommand = (command) => {
+                const lowerCaseCommand = command.toLowerCase().trim();
+                let response = '';
+
+                // NLP simulation: mapping commands to responses
+                if (lowerCaseCommand.includes('pay') && lowerCaseCommand.includes('electricity')) {
+                    response = "I have initiated the payment for your electricity bill. The amount is 75 dollars.";
+                } else if (lowerCaseCommand.includes('check') && lowerCaseCommand.includes('balance')) {
+                    response = "Your current checking account balance is 1,250 dollars.";
+                } else if (lowerCaseCommand.includes('spent') && lowerCaseCommand.includes('groceries')) {
+                    response = "You have spent 215 dollars on groceries this month.";
+                } else if (lowerCaseCommand.includes('thank')) {
+                    response = "You're welcome! It's my pleasure to help.";
+                } else {
+                    response = "I'm sorry, I didn't understand that command. Please try again.";
+                }
+
+                return response;
+            };
+
+            const speak = (text) => {
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.voice = synth.getVoices()[0]; // Use the default voice
+                synth.speak(utterance);
+            };
+
+            recognition.continuous = false;
+            recognition.lang = 'en-US';
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 1;
+
+            recognition.onstart = () => {
+                statusMessage.textContent = 'Listening... Please speak your command.';
+                speakButton.classList.add('bubble');
+                speakButton.disabled = true;
+            };
+
+            recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript;
+                outputMessage.textContent = `You said: "${transcript}"`;
+                statusMessage.textContent = 'Processing command...';
+
+                // Simulate processing delay
+                setTimeout(() => {
+                    const aiResponse = processCommand(transcript);
+                    outputMessage.textContent += `\nAI says: "${aiResponse}"`;
+                    statusMessage.textContent = 'Speaking...';
+                    speak(aiResponse);
+                }, 1500);
+            };
+
+            recognition.onend = () => {
+                speakButton.classList.remove('bubble');
+                speakButton.disabled = false;
+                if (statusMessage.textContent === 'Speaking...') {
+                    // Do nothing, let it finish.
+                } else {
+                    statusMessage.textContent = 'Click "Speak Command" to try again.';
+                }
+            };
+
+            recognition.onerror = (event) => {
+                speakButton.disabled = false;
+                speakButton.classList.remove('bubble');
+                statusMessage.textContent = `Error occurred in recognition: ${event.error}. Click "Speak Command" to try again.`;
+                console.error('Speech recognition error', event.error);
+            };
+
+            speakButton.addEventListener('click', () => {
+                try {
+                    recognition.start();
+                } catch (e) {
+                    statusMessage.textContent = 'Error starting recognition. Is your microphone enabled?';
+                    console.error('Recognition start error', e);
+                }
+            });
+        }
+    </script>
+</body>
+</html>
